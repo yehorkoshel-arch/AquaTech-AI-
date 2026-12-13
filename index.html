@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AquaTech AI 1.3</title>
+<style>
+:root{--a:#2ee6d6;--b:#49a8ff}*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 80% 0,#10456b,#06142b 55%) fixed;color:#e8f6ff;font:16px/1.55 system-ui,sans-serif}
+header,main{max-width:1060px;margin:auto;padding:14px}
+nav{display:flex;gap:6px;overflow-x:auto}
+button{background:linear-gradient(120deg,var(--a),var(--b));border:0;border-radius:10px;padding:9px 14px;color:#042038;font:600 14px system-ui;cursor:pointer;white-space:nowrap}
+nav button:not(.on),.alt{background:#ffffff14;color:#e8f6ff}
+section{display:none}section.on{display:block}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.c{background:#ffffff10;border:1px solid #ffffff25;border-radius:18px;padding:16px;backdrop-filter:blur(12px);margin-bottom:14px;min-width:0}
+h1{font-size:clamp(32px,7vw,60px);margin:20px 0;color:var(--a)}
+input:not([type]),textarea,select{width:100%;background:#041126;color:#e8f6ff;border:1px solid #49a8ff66;border-radius:8px;padding:9px;font:inherit;margin:3px 0 10px}
+input[type=range]{width:100%;accent-color:var(--a)}
+canvas{width:100%;border-radius:12px;background:#041126}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ffffff30;padding:7px;text-align:left}
+.w{border-left:4px solid #ffc857}
+#def{position:fixed;inset:0;background:#06142bf8;display:none;place-content:center;padding:24px;overflow:auto;text-align:center;font-size:20px;white-space:pre-line}
+#def{display:none;overflow:auto;white-space:normal;text-align:left;font-size:17px;padding:16px;z-index:9}#def>div{max-width:900px;margin:auto}#def img{max-width:100%}#def .two img{width:48%}
+#print{display:none}
+@media print{body{background:#fff;color:#000}header,main,#def{display:none!important}#print{display:block}#print img{max-width:48%}#print td,#print th{border-color:#999}}
+section.on{animation:in .35s}@keyframes in{from{opacity:0}}
+.c:hover{box-shadow:0 0 22px #2ee6d644}button{transition:.2s}button:hover{filter:brightness(1.15)}
+.ly{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid #2ee6d655;border-radius:10px;padding:8px;margin:6px 0;cursor:grab}.ly input{flex:1;min-width:110px}
+progress{width:100%;accent-color:#2ee6d6}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><nav id="nav"></nav></header>
+<main>
+<section><h1>AquaTech AI 1.3 — Final Report</h1>
+<div class="g"><div class="c"><h3>Водні ресурси</h3><p>Вода вкриває близько 71 % поверхні Землі, але прісна становить лише близько 2,5 % її запасів, і значна частина прісної води зосереджена в льодовиках та під землею.</p></div>
+<div class="c"><h3>Забруднення води</h3><p>Основні джерела: побутові та промислові стоки, добрива й пестициди, нафтопродукти, пластик. Це шкодить екосистемам і здоров’ю людей.</p></div>
+<div class="c"><h3>Мета</h3><p>Дослідити на віртуальній моделі, як матеріали та товщина шарів впливають на очищення води, і обґрунтувати конструкцію фільтра.</p></div>
+<div class="c"><h3>Завдання</h3><ul><li>вивчити фільтрувальні матеріали;</li><li>змоделювати три конструкції;</li><li>порівняти ефективність, швидкість, вартість і екологічність;</li><li>сформулювати інженерний висновок.</li></ul></div></div>
+<p class="c w">Віртуальна фільтрація не підтверджує безпечність води для пиття.</p>
+<button onclick="go(1)">Розпочати дослідження</button></section>
+
+<section><div class="c"><h2>Команда проєкту</h2>
+<label><input type="checkbox" data-k="solo"> Індивідуальний проєкт (дозволено вчителем)</label>
+<div id="team"></div></div></section>
+
+<section><div class="g"><div class="c"><h2>Water Filtration Simulator</h2>
+<label>Джерело води<select data-k="src" id="src"></select></label><div id="srcinfo"></div><label>Конструкція<select id="sel" data-k="sel"></select></label>
+<label>Початкове забруднення: <b id="c0v"></b><input type="range" min="10" max="100" data-k="c0"></label>
+<div id="layers"></div></div>
+<div class="c"><canvas id="sim" width="360" height="640"></canvas><progress id="bar" max="1" value="0"></progress><p id="live"></p>
+<button onclick="start()">Запустити</button> <button class="alt" onclick="run=false">Пауза</button> <button class="alt" onclick="reset()">Скинути</button></div></div></section>
+
+<section><h2>Materials Lab</h2><div class="g" id="mats"></div><p>Ціни орієнтовні й умовні, перед купівлею перевірте їх.</p></section>
+
+<section><h2>Engineering Models</h2><div class="g" id="models"></div></section>
+
+<section><h2>Research Analytics</h2><p>Модельні результати за однакового забруднення, а не реальні вимірювання.</p><div class="c t" id="tbl"></div><div class="g" id="charts"></div></section>
+
+<section><div class="c"><h2>Формули та коефіцієнти</h2>
+<p>C = Σ C₀ × w × e<sup>−Σ(k·f·h)</sup>; w — частка показника у воді, f — вплив матеріалу на нього<br>Ефективність = (1 − C / C₀) × 100 %<br>Час на 1 л = 1 + Σ(r·h·(1 + m)), хв; m — частка механічних домішок, що дійшла до шару; швидкість = 1 / час, л/хв<br>Вартість = 40 грн (корпус) + Σ(ціна·h)<br>Екологічність = середня оцінка матеріалів, зважена за товщиною (1–10)</p>
+<div class="t" id="coef"></div><p>f (механічні, органічні, розчинені, мутність): гравій 1,5/0,5/0,1/0,8; пісок 1,6/0,7/0,2/1,4; вугілля 0,6/1,8/0,8/0,7; тканина 1,6/0,5/0,05/1,1; мембрана 1,4/1,2/0,5/1,5.</p><p class="w c">h — товщина в умовних сантиметрах. Усі коефіцієнти придумані для навчальної моделі. Порядок шарів змінює лише швидкість (грубі шари згори зменшують засмічення), а не ефективність. Модель не враховує насичення матеріалів, бактерії та розчинені речовини.</p></div></section>
+
+<section><div class="c"><h2>AI Research Assistant</h2><p>Алгоритмічний помічник: працює за правилами в браузері, це не мовна модель.</p>
+<button onclick="ask(0)">Аналіз результатів</button> <button onclick="ask(1)">Порівняти конструкції</button> <button onclick="ask(2)">Переваги та недоліки</button> <button onclick="ask(3)">Допомога з висновком</button><p id="ans" style="white-space:pre-line"></p></div></section>
+
+<section><div class="c"><h2>Інженерний висновок</h2><div id="ready" class="c"></div>
+<button onclick="propose()">Запропонувати інженерний висновок</button>
+<div id="pbox" hidden><label>Чернетка: перевірте та відредагуйте<textarea id="pt" rows="7" oninput="S.pt=this.value;store()"></textarea></label><button onclick="approve()">Підтверджую висновок</button></div>
+<p><button onclick="approve(1)" class="alt">Підтвердити власний текст із поля висновку</button></p>
+<button onclick="compare()">Порівняти всі конструкції</button><div id="cmp"></div><p></p><button onclick="smart()">Заповнити за результатами дослідження</button> <button onclick="suggest()">Допомогти сформулювати висновок</button><p><small>Результати є комп’ютерним моделюванням. Чернетки можна редагувати.</small></p><div id="form"></div>
+<button onclick="defend(0)">Захист проєкту</button> <button class="alt" onclick="preview()">Попередній перегляд звіту</button> <button onclick="save()">Завантажити HTML</button> <button onclick="printR()">Друк / PDF</button> <button class="alt" onclick="save(1)">Завантажити чернетку</button><p id="msg" role="alert"></p></div></section>
+<section><div class="c"><h2>Конструктор фільтра</h2><label>Назва конструкції<input id="dn" oninput="S.draft.n=this.value;store()"></label>
+<p>Шари йдуть згори вниз. Перетягуйте їх або натискайте ↑ ↓.</p><div id="stack"></div><select id="add"></select> <button onclick="S.draft.l.push([+$('#add').value,3]);sb()">Додати шар</button>
+<p id="prev"></p><button onclick="keep()">Зберегти модель</button> <button onclick="keep()&&(go(2),start())">Запустити симуляцію</button> <button class="alt" onclick="keep()&&go(5)">Порівняти</button><p id="sm" role="alert"></p><div id="saved"></div></div></section>
+</main><div id="def"></div><div id="print"></div>
+<script>
+const $=s=>document.querySelector(s),KEY='aquatech1';
+// назва, k, r, ціна, еко, принцип, переваги, недоліки
+const M=[['Гравій',.02,.05,3,9,'Затримує великі частинки у проміжках між камінцями','дешевий, багаторазовий','не затримує дрібні домішки'],
+['Пісок',.09,.35,4,9,'Затримує дрібні завислі частинки між зернами','доступний, ефективний проти мулу','поступово забивається'],
+['Активоване вугілля',.16,.3,18,6,'Адсорбує частину органічних речовин, запахи та барвники','покращує колір і запах','насичується, потребує заміни'],
+['Фільтрувальна тканина',.07,.2,8,6,'Механічно затримує частинки волокнами','проста, легко замінюється','швидко забруднюється'],
+['Керамічна мембрана',.28,1.1,45,7,'Пропускає воду крізь мікропори','висока затримка дрібних частинок','дорога, повільна, крихка']];
+const N=['EcoBudget','EcoBalance','EcoMax'],DEF=[[3,4,0,1,0],[3,5,3,1,0],[3,6,5,2,3]];
+const ROLES=['Керівник проєкту','Інженер-конструктор','Еколог-дослідник','Аналітик даних','Розробник програмного забезпечення'];
+const F=[['chosen','Обрана конструкція'],['results','Результати дослідження'],['why','Обґрунтування вибору'],['pros','Переваги та недоліки'],['next','Можливі вдосконалення'],['own','Власний інженерний висновок учня']];
+let S={c0:70,sel:0,d:DEF.map(x=>[...x]),dir:'Водні ресурси та екоінженерія'};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const ICON=['🪨','⏳','⚫','🧵','🏺'],PN=['Механічні домішки','Органічні забруднення','Розчинені речовини','Мутність'];
+// вплив матеріалу на чотири показники
+const FX=[[1.5,.5,.1,.8],[1.6,.7,.2,1.4],[.6,1.8,.8,.7],[1.6,.5,.05,1.1],[1.4,1.2,.5,1.5]];
+const SRC={river:['Річкова вода',[35,25,15,25],'Склад змінюється після дощів і паводків.'],lake:['Озерна вода',[20,40,15,25],'Повільний обмін, можливе цвітіння водоростей.'],rain:['Дощова вода',[40,20,20,20],'Захоплює пил із повітря та дахів.'],ground:['Підземна вода',[10,10,70,10],'Часто прозора, але може містити розчинені солі й метали.'],industry:['Промислові стічні води',[20,30,35,15],'Склад залежить від виробництва; потребують спеціального очищення.'],custom:['Власний сценарій',[25,25,25,25],'Частки показників задаєте ви.']};
+S.src=S.src||'river';S.cw=S.cw||[25,25,25,25];S.saved=S.saved||[];S.draft=S.draft||{n:'Мій фільтр',l:[[0,3],[1,4],[2,3]]};
+const name=i=>i<3?N[i]:S.saved[i-3].n,L=i=>i<3?S.d[i].map((h,j)=>[j,h]).filter(x=>x[1]):S.saved[i-3].l;
+const all=()=>[0,1,2,...S.saved.map((_,i)=>i+3)],ids=()=>[0,1,2,...(S.saved.length?[S.sel>2?S.sel:S.saved.length+2]:[])];
+const weights=()=>{const w=S.src=='custom'?S.cw:SRC[S.src][1],t=w.reduce((a,b)=>a+b,0)||1;return w.map(v=>v/t)};
+function model(l){let part=weights().map(w=>w*S.c0),t=1,c=40,e=0,d=0;const m0=part[0],steps=[S.c0];
+l.forEach(([j,h])=>{t+=M[j][2]*h*(1+(m0?part[0]/m0:0));part=part.map((v,p)=>v*Math.exp(-M[j][1]*FX[j][p]*h));c+=M[j][3]*h;e+=M[j][4]*h;d+=h;steps.push(part.reduce((a,b)=>a+b,0))});
+const end=steps.at(-1);return{end,part,steps,eff:100*(1-end/S.c0),time:t,rate:1/t,cost:c,eco:d?e/d:0}}
+const calc=i=>model(L(i));
+const table=(head,rows)=>'<table><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table>';
+const results=()=>table(['Конструкція','Початковий','Кінцевий','Ефективність, %','Швидкість, л/хв','Вартість, грн','Еко /10'],ids().map(i=>{const r=calc(i);return[esc(name(i)),S.c0,r.end.toFixed(1),r.eff.toFixed(1),r.rate.toFixed(2),r.cost,r.eco.toFixed(1)]}));
+const parts=()=>table(['Показник','До',...ids().map(i=>esc(name(i)))],PN.map((n,p)=>[n,(weights()[p]*S.c0).toFixed(1),...ids().map(i=>calc(i).part[p].toFixed(1))]));
+const CH=[['Забруднення: початкове і кінцеве',i=>calc(i).end,1],['Ефективність, %',i=>calc(i).eff],['Швидкість, л/хв',i=>calc(i).rate],['Вартість, грн',i=>calc(i).cost],['Екологічність, 1–10',i=>calc(i).eco]];
+function chart(c,[title,f,two]){c.width=420;c.height=260;const x=c.getContext('2d'),I=ids(),v=I.map(f),max=Math.max(...v,two?S.c0:0)||1,W=400/I.length;
+x.fillStyle='#041126';x.fillRect(0,0,420,260);x.textAlign='center';x.font='15px system-ui';x.fillStyle='#fff';x.fillText(title,210,22);x.font='12px system-ui';
+v.forEach((n,i)=>{const X=10+i*W,bar=(val,dx,w,col)=>{const h=val/max*170;x.fillStyle=col;x.fillRect(X+dx,220-h,w,h);x.fillStyle='#fff';x.fillText(+val.toFixed(2),X+dx+w/2,213-h)};
+if(two){bar(S.c0,W*.1,W*.38,'#8a7358');bar(n,W*.52,W*.38,'#2ee6d6')}else bar(n,W*.2,W*.6,['#49a8ff','#2ee6d6','#8ef0a0','#ffc857'][i]);x.fillText(name(I[i]).slice(0,14),X+W/2,244)})}
+function render(){$('#c0v').textContent=S.c0+' ум. од.';if(S.sel>2+S.saved.length)S.sel=0;
+$('#sel').innerHTML=all().map(i=>`<option value="${i}">${esc(name(i))}</option>`).join('');$('#sel').value=S.sel;$('#src').value=S.src;
+$('#srcinfo').innerHTML=`<div class="c">💧 ${SRC[S.src][2]}<br><small>Умовні навчальні значення, не реальні вимірювання: ${PN.map((n,p)=>n+' '+(weights()[p]*S.c0).toFixed(0)).join(', ')}.</small>${S.src=='custom'?PN.map((n,p)=>`<label>${n}<input type="range" max="100" value="${S.cw[p]}" onchange="S.cw[${p}]=+this.value;store();reset();render()"></label>`).join(''):''}</div>`;
+$('#layers').innerHTML=S.sel>2?'<p>Власну модель змінюйте в розділі «Конструктор».</p>':M.map((m,j)=>{const h=S.d[S.sel][j];return`<label>${ICON[j]} ${m[0]}: <b>${h?h+' см':'не використовується'}</b><input type="range" min="0" max="10" value="${h}" oninput="layer(${j},this.value)" data-j="${j}"></label>`}).join('');
+const o=$('[data-k=chosen]');o.innerHTML='<option value="">— оберіть —</option>'+all().map(i=>`<option>${esc(name(i))}</option>`).join('');o.value=S.chosen||'';sb();outputs()}
+function sb(){const l=S.draft.l;$('#dn').value=S.draft.n;store();
+$('#stack').innerHTML=l.map(([j,h],i)=>`<div class="ly" draggable="true" ondragstart="event.dataTransfer.setData('text',${i})" ondragover="event.preventDefault()" ondrop="event.preventDefault();move(+event.dataTransfer.getData('text'),${i})">${ICON[j]} ${M[j][0]} <b>${h} см</b><input type="range" min="1" max="10" value="${h}" aria-label="Товщина" onchange="S.draft.l[${i}][1]=+this.value;sb()"><button onclick="move(${i},${i-1})" aria-label="Вгору">↑</button><button onclick="move(${i},${i+1})" aria-label="Вниз">↓</button><button class="alt" onclick="S.draft.l.splice(${i},1);sb()">Видалити</button></div>`).join('');
+const r=model(l);$('#prev').textContent=`Ефективність ${r.eff.toFixed(1)} %, ${r.time.toFixed(1)} хв на 1 л, ${r.cost} грн`;
+$('#saved').innerHTML=S.saved.map((m,i)=>`<p>${esc(m.n)} <button onclick="load(${i})">Редагувати</button> <button class="alt" onclick="drop(${i})">Видалити</button></p>`).join('')}
+function move(a,b){const l=S.draft.l;if(b<0||b>=l.length||!l[a])return;l.splice(b,0,...l.splice(a,1));sb()}
+function keep(){const n=S.draft.n.trim(),m=$('#sm');if(!n||N.includes(n)||!S.draft.l.length){m.textContent='Введіть власну назву та додайте хоча б один шар.';return false}
+let i=S.saved.findIndex(x=>x.n==n);if(i<0)i=S.saved.length;S.saved[i]={n,l:S.draft.l.map(x=>[...x])};S.sel=i+3;store();reset();render();m.textContent='Збережено.';return true}
+function load(i){S.draft={n:S.saved[i].n,l:S.saved[i].l.map(x=>[...x])};sb()}
+function drop(i){if(S.chosen==S.saved[i].n)S.chosen='';S.saved.splice(i,1);S.sel=0;store();reset();render()}
+function outputs(){$('#models').innerHTML=N.map((n,i)=>{const r=calc(i);return`<div class="c"><h3>${n}</h3><p>${['Доступна конструкція','Баланс вартості та ефективності','Багатоступенева фільтрація'][i]}</p><p>${M.map((m,j)=>S.d[i][j]?m[0]+' '+S.d[i][j]+' см':'').filter(Boolean).join(', ')||'Немає шарів'}</p><p>Ефективність <b>${r.eff.toFixed(1)} %</b>, вартість ${r.cost} грн</p><button onclick="edit(${i})">Змінити</button> <button class="alt" onclick="restore(${i})">Стандартна</button></div>`}).join('');
+$('#tbl').innerHTML=results()+'<h3>Показники води</h3>'+parts();CH.forEach((c,i)=>chart($('#ch'+i),c))}
+function layer(j,v){S.d[S.sel][j]=+v;store();reset();const l=$(`[data-j="${j}"]`);l.previousElementSibling.textContent=+v?v+' см':'не використовується';outputs()}
+function edit(i){S.sel=i;$('#sel').value=i;store();reset();render();go(2)}
+function restore(i){S.d[i]=[...DEF[i]];store();reset();render()}
+let run=false,p=0,last=0;
+function start(){if(!L(S.sel).length){$('#live').textContent='Додайте хоча б один шар.';return}if(p>=1)p=0;run=true}
+function reset(){run=false;p=0}
+let shown=[0,0,0,0,0];
+function draw(now){const dt=Math.min(now-last,50)||0;last=now;const r=calc(S.sel),l=L(S.sel);if(run){p=Math.min(1,p+dt/(2000+r.time*500));if(p==1){run=false;S.done=S.done||{};S.done[name(S.sel)]=sig(S.sel);store()}}
+const x=$('#sim').getContext('2d');x.clearRect(0,0,360,640);x.textAlign='left';x.font='13px system-ui';
+const col=(c,a=1)=>`rgba(${40+c},${170-c*.6},${235-c*1.8},${a})`,dot=(X,Y,R,f)=>{x.fillStyle=f;x.beginPath();x.arc(X,Y,R,0,7);x.fill()};
+const tank=(X,y,w,H,fill,c)=>{const h=H*fill;if(h>1){x.fillStyle=col(c,.85);x.beginPath();x.moveTo(X,y+H);for(let i=0;i<=w;i+=6)x.lineTo(X+i,y+H-h+Math.sin(i/20+now/300)*2.5);x.lineTo(X+w,y+H);x.fill();for(let i=0;i<8;i++)dot(X+9+i*47%(w-18),y+H-(now/30+i*31)%h,2,'#fff6')}
+for(let i=0;i<c*fill/3;i++)if(h>8)dot(X+6+(i*53+Math.sin(now/700+i)*6+w)%(w-12),y+H-4-i*29%(h-6),2.5,'#8a5a28');x.strokeStyle='#bfefff';x.lineWidth=2;x.strokeRect(X,y,w,H);x.fillStyle='#ffffff22';x.fillRect(X+6,y+4,8,H-8)};
+tank(60,10,240,85,1-p*.9,S.c0);
+const tot=l.reduce((a,b)=>a+b[1],0)||1;let y=105;const H=M.map(()=>0);
+l.forEach(([j,h],i)=>{shown[i]=(shown[i]||0)+(h/tot*300-(shown[i]||0))*Math.min(1,dt/150);const k=shown[i];x.fillStyle=['#777d85','#c9a96a','#30343a','#d9e4ea','#b8694a'][j];x.fillRect(60,y,240,k);for(let n=0;n<k*1.5;n++)dot(64+n*37%232,y+n*13%Math.max(k,1),j?1.5:4,'#ffffff44');
+if(run){x.fillStyle=col(r.steps[i],.3);x.fillRect(60,y,240,k);for(let n=0;n<r.steps[i]/4;n++)dot(70+n*53%220,y+(now/12+n*41)%Math.max(k,1),3,'#8a5a28')}
+x.fillStyle='#000a';x.fillRect(62,y+2,190,17);x.fillStyle='#fff';x.fillText(ICON[j]+' '+M[j][0],66,y+15);y+=k});
+if(run)for(let i=0;i<5;i++)dot(110+i*35,y+(now/6+i*23)%40,3.5,col(r.end));
+tank(60,450,240,75,p,r.end);
+[[60,S.c0,'До'],[210,r.end,'Після']].forEach(([X,c,t])=>{tank(X,550,90,65,.8,c);x.fillStyle='#fff';x.fillText(t+': '+c.toFixed(1),X,632)});
+$('#bar').value=p;$('#live').textContent=`Прогрес ${Math.round(p*100)} %. Зібрана вода: ${r.end.toFixed(1)} ум. од.${p==1?' Фільтрацію завершено.':''}`;requestAnimationFrame(draw)}
+const best=f=>all().sort((a,b)=>f(calc(b))-f(calc(a)))[0];
+function ask(q){const r=calc(S.sel),e=best(r=>r.eff),c=best(r=>-r.cost),v=best(r=>r.rate),val=best(r=>r.eff/r.cost);
+$('#ans').textContent=[`${SRC[S.src][0]}, ${name(S.sel)}: забруднення ${S.c0} → ${r.end.toFixed(1)} ум. од., ефективність ${r.eff.toFixed(1)} %, ${r.time.toFixed(1)} хв на 1 л, ${r.cost} грн.`,
+`Найефективніша: ${name(e)}. Найдешевша: ${name(c)}. Найшвидша: ${name(v)}. Найбільше ефективності на гривню: ${name(val)}.`,
+L(S.sel).map(([j])=>`${M[j][0]}: плюси — ${M[j][6]}; мінуси — ${M[j][7]}.`).join('\n')||'Немає шарів.',
+`Дайте відповіді своїми словами:\n1. Яка умова для вас найважливіша: ефективність, ціна чи швидкість?\n2. Конструкція … має ефективність … % і коштує … грн.\n3. Порівняно з … вона краща тим, що …, але гірша тим, що …\n4. Щоб перевірити модель реальним дослідом, потрібно …`][q]}
+const sig=i=>JSON.stringify([S.src,weights(),S.c0,L(i)]);
+function finished(){const n=S.chosen||name(S.sel),i=all().find(i=>name(i)==n);
+if(i===undefined||(S.done||{})[n]!==sig(i)){$('#msg').textContent=`Спочатку завершіть симуляцію «${n}» з поточними параметрами (прогрес 100 %).`;return null}$('#msg').textContent='';return{i,n,r:calc(i),m:L(i).map(([j,h])=>M[j][0]+' '+h+' см').join(', ')}}
+function put(o){const busy=Object.keys(o).filter(k=>(S[k]||'').trim()&&S[k]!==o[k]);const over=!busy.length||confirm('Замінити вже заповнені поля: '+busy.map(k=>(F.find(f=>f[0]==k)||[0,k])[1]).join(', ')+'?');
+Object.entries(o).forEach(([k,v])=>{if(over||!busy.includes(k))S[k]=v});store();fill()}
+function smart(){const d=finished();if(!d)return;put({chosen:d.n,results:`Комп’ютерне моделювання.\nДжерело води: ${SRC[S.src][0]}.\nНапрям дослідження: ${S.dir}.\nКонструкція: ${d.n}.\nМатеріали (згори вниз): ${d.m}.\nПочатковий рівень забруднення: ${S.c0} ум. од.\nКінцевий рівень забруднення: ${d.r.end.toFixed(1)} ум. од.\nМодельна ефективність: ${d.r.eff.toFixed(1)} %.\nОрієнтовна вартість: ${d.r.cost} грн.`})}
+function suggest(){const d=finished();if(!d)return;const r=d.r,o=ids().filter(i=>i!=d.i).map(i=>`${name(i)}: ${calc(i).eff.toFixed(1)} %, ${calc(i).cost} грн`).join('; ');
+put({chosen:d.n,results:`За комп’ютерною моделлю конструкція ${d.n} зменшила рівень забруднення з ${S.c0} до ${r.end.toFixed(1)} ум. од. (${r.eff.toFixed(1)} %).`,
+why:`Пропоную обґрунтувати вибір так: ефективність ${r.eff.toFixed(1)} %, вартість ${r.cost} грн, ${r.time.toFixed(1)} хв на 1 л. Для порівняння: ${o}.`,
+pros:'Переваги: '+L(d.i).map(([j])=>M[j][6]).join('; ')+'.\nНедоліки: '+L(d.i).map(([j])=>M[j][7]).join('; ')+'.',
+next:'Можна змінити товщину або порядок шарів і порівняти вартість та швидкість. Модель слід перевірити реальним дослідом під наглядом учителя.'})}
+const team=()=>S.solo?[['Виконавець',S.p0]]:ROLES.map((r,i)=>[r,S['t'+i]]);
+function teamUI(){$('#team').innerHTML=(S.solo?[['p0','Ім’я виконавця (усі ролі)']]:ROLES.map((r,i)=>['t'+i,r])).map(([k,l])=>`<label>${l}<input data-k="${k}" value="${esc(S[k])}"></label>`).join('')}
+function valid(){const miss=team().filter(t=>!(t[1]||'').trim()).map(t=>t[0]).concat([['dir','Напрям дослідження'],...F].filter(f=>!(S[f[0]]||'').trim()).map(f=>f[1]));
+if(!confirmed())miss.push('підтверджений висновок для поточної симуляції');$('#msg').textContent=miss.length?'Заповніть: '+miss.join(', '):'';return!miss.length}
+const GOAL='Дослідити на віртуальній моделі, як матеріали та товщина шарів впливають на очищення води, і обґрунтувати конструкцію фільтра.';
+const NOTE='<p><b>Це комп’ютерне моделювання, а не експериментальні вимірювання. Відфільтровану воду не можна вважати придатною для пиття.</b></p>';
+const img=(k,alt)=>`<img alt="${esc(alt)}" src="${k.toDataURL()}">`;
+function scheme(i){const k=document.createElement('canvas');k.width=300;k.height=300;const x=k.getContext('2d'),l=L(i),t=l.reduce((a,b)=>a+b[1],0)||1;x.fillStyle='#041126';x.fillRect(0,0,300,300);x.font='13px system-ui';x.textAlign='center';x.fillStyle='#fff';x.fillText(name(i)+': вода ↓',150,20);let y=32;
+l.forEach(([j,h])=>{const H=h/t*255;x.fillStyle=['#777d85','#c9a96a','#30343a','#d9e4ea','#b8694a'][j];x.fillRect(40,y,220,H);x.fillStyle=j==3?'#000':'#fff';x.fillText(M[j][0]+' '+h+' см',150,y+H/2+4);y+=H});x.strokeStyle='#bfefff';x.strokeRect(40,32,220,255);return img(k,'Схема '+name(i))}
+const charts=()=>CH.map(c=>{const k=document.createElement('canvas');chart(k,c);return img(k,c[0])}).join(' ');
+const chosen=()=>all().find(i=>name(i)==S.chosen)??S.sel;
+const crew=()=>table(['Роль','Ім’я'],team().map(t=>[t[0],esc(t[1])]));
+const concl=()=>F.map(f=>`<h3>${f[1]}</h3><p style="white-space:pre-wrap">${esc(S[f[0]])||'<i>не заповнено</i>'}</p>`).join('');
+function report(){return`<h1>AquaTech AI 1.3 — Final Report: звіт</h1>${NOTE}<h2>Команда</h2>${crew()}<h2>Мета</h2><p>${GOAL}</p><h2>Напрям і джерело води</h2><p>${esc(S.dir)}. ${SRC[S.src][0]} (умовний профіль). Початковий рівень: ${S.c0} ум. од.</p>${parts()}<h2>Конструкції</h2>${all().map(scheme).join(' ')}<h2>Результати моделювання (поточні параметри)</h2>${results()}${charts()}<h2>Порівняння всіх конструкцій</h2>${cmpHTML()}<h2>Інженерний висновок</h2><p><b>${confirmed()?'Підтверджено учнем':'Не підтверджено'}</b></p>${concl()}`}
+function download(url,name){const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove()}
+function save(draft){if(!draft&&!valid())return;download(URL.createObjectURL(new Blob(['<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Звіт AquaTech</title><style>body{font:16px system-ui;max-width:900px;margin:auto;padding:16px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:5px}img{max-width:100%}</style>'+(draft?'<h2>ЧЕРНЕТКА</h2>':'')+report()],{type:'text/html'})),draft?'aquatech-draft.html':'aquatech-report.html')}
+function printR(){if(valid()){close_();$('#print').innerHTML=report();setTimeout(()=>print(),300)}}
+function show(h){const d=$('#def');d.style.display='block';d.innerHTML='<div>'+h+'</div>';d.scrollTop=0}
+function close_(){$('#def').style.display='none';slide=-1;if(document.fullscreenElement)document.exitFullscreen()}
+const X='<button class="alt" onclick="close_()">Закрити</button>';
+function preview(){valid();slide=-1;show(X+`<p>${$('#msg').textContent}</p>`+report())}
+let slide=-1;
+function defend(n){const s=[['Назва проєкту',`<h1>AquaTech AI 1.3 — Final Report</h1><p>${esc(S.dir)}</p>`],['Команда та ролі',crew()],['Мета дослідження',`<p>${GOAL}</p><p>Джерело: ${SRC[S.src][0]}</p>`],['Візуальна модель фільтра',scheme(chosen())],['Порівняння конструкцій','<div style="overflow-x:auto">'+results()+'</div>'],['Графіки результатів','<div class="two">'+charts()+'</div>'],['Інженерний висновок',concl()]];
+if(n<0||n>=s.length)return;if(slide<0)$('#def').requestFullscreen?.().catch(()=>{});slide=n;
+show(`<p>${n+1} / ${s.length} <button ${n?'':'disabled'} onclick="defend(${n-1})">Назад</button> <button ${n<s.length-1?'':'disabled'} onclick="defend(${n+1})">Далі</button> ${X}</p><h2>${s[n][0]}</h2>${s[n][1]}${NOTE}`)}
+addEventListener('keydown',e=>{if(slide<0)return;if(e.key=='ArrowRight')defend(slide+1);if(e.key=='ArrowLeft')defend(slide-1);if(e.key=='Escape')close_()});
+const toLayers=a=>a.map((h,j)=>[j,h]).filter(x=>x[1]);
+const water=()=>JSON.stringify([S.src,weights(),S.c0]);
+const cmpSig=()=>water()+JSON.stringify(S.d);
+function propose(){const d=finished();if(!d)return;S.pt=`За результатами комп’ютерного моделювання (${SRC[S.src][0].toLowerCase()}) конструкція ${d.n}${d.i<3&&String(S.d[d.i])!=String(DEF[d.i])?' зі зміненими параметрами шарів':''} (${d.m}) зменшила умовне забруднення з ${S.c0} до ${d.r.end.toFixed(1)} ум. од. Модельна ефективність становить приблизно ${d.r.eff.toFixed(1)} %, орієнтовна вартість — ${d.r.cost} грн, час очищення 1 л — ${d.r.time.toFixed(1)} хв. Це не реальний експеримент: результат не доводить, що вода придатна для пиття. Наступний крок — перевірити конструкцію дослідом під наглядом учителя.`;S.ptSig=sig(d.i);store();showDraft()}
+function showDraft(){$('#pbox').hidden=!S.pt;$('#pt').value=S.pt||''}
+function approve(own){const d=finished();if(!d)return;if(!own){if(S.ptSig!==sig(d.i)){$('#msg').textContent='Параметри змінилися. Сформуйте нову чернетку.';return}if((S.own||'').trim()&&S.own!==S.pt&&!confirm('Замінити наявний власний висновок?'))return;S.own=S.pt}
+if(!(S.own||'').trim()){$('#msg').textContent='Висновок порожній.';return}S.ok=S.own+sig(d.i);store();fill();ready();$('#msg').textContent='Висновок підтверджено.'}
+const confirmed=()=>{const i=all().find(i=>name(i)==S.chosen);return i!==undefined&&S.ok===S.own+sig(i)};
+function cmpRows(){const rows=[];N.forEach((n,i)=>{rows.push([n+' (стандартна)',model(toLayers(DEF[i])),toLayers(DEF[i])]);if(String(S.d[i])!=String(DEF[i]))rows.push([n+' (змінена)',calc(i),L(i)])});return rows}
+function cmpHTML(){const R=cmpRows(),bars=(t,f)=>{const k=document.createElement('canvas');k.width=420;k.height=30+R.length*30;const x=k.getContext('2d'),max=Math.max(...R.map(r=>f(r[1])))||1;x.fillStyle='#041126';x.fillRect(0,0,420,k.height);x.font='12px system-ui';x.fillStyle='#fff';x.fillText(t,8,18);R.forEach((r,i)=>{const w=f(r[1])/max*190,y=28+i*30;x.fillStyle='#fff';x.fillText(r[0],8,y+15);x.fillStyle=r[0].includes('змінена')?'#ffc857':'#2ee6d6';x.fillRect(170,y,w,20);x.fillStyle='#fff';x.fillText(+f(r[1]).toFixed(2),175+w,y+15)});return img(k,t)};
+return`<p>Комп’ютерне моделювання: ${SRC[S.src][0].toLowerCase()}, початковий рівень ${S.c0} ум. од.</p><div class="t" style="overflow-x:auto">${table(['Конструкція','Шари','Кінцевий','Ефективність, %','Вартість, грн','Швидкість, л/хв'],R.map(([n,r,l])=>[n,l.map(([j,h])=>M[j][0]+' '+h).join(', '),r.end.toFixed(1),r.eff.toFixed(1),r.cost,r.rate.toFixed(2)]))}</div>${bars('Ефективність, %',r=>r.eff)} ${bars('Вартість, грн',r=>r.cost)} ${bars('Швидкість, л/хв',r=>r.rate)}`}
+function compare(){S.cmp=cmpSig();store();$('#cmp').innerHTML=cmpHTML().replace(/<img /g,'<img style="max-width:100%" ');ready()}
+function missing(){return team().filter(t=>!(t[1]||'').trim()).length}
+function ready(){const i=all().find(i=>name(i)==(S.chosen||name(S.sel))),sim=i!==undefined&&(S.done||{})[name(i)]===sig(i),filled=F.every(f=>(S[f[0]]||'').trim());
+const c=[['Команда та ролі',!missing()],['Напрям дослідження',!!(S.dir||'').trim()],['Завершена симуляція',sim],['Графічне порівняння',S.cmp===cmpSig()],['Інженерний висновок підтверджено',confirmed()]];c.push(['Готовність звіту',filled&&c.every(x=>x[1])]);
+const n=c.filter(x=>x[1]).length,h=`<b>Готовність: ${n} з 6</b><progress max="6" value="${n}"></progress>${c.map(x=>`<div>${x[1]?'✅':'⬜'} ${x[0]}</div>`).join('')}`;if($('#ready').innerHTML!==h)$('#ready').innerHTML=h}
+setInterval(ready,700);setTimeout(()=>{showDraft();ready()});
+function go(i){document.querySelectorAll('section').forEach((s,j)=>s.classList.toggle('on',i==j));[...$('#nav').children].forEach((b,j)=>b.classList.toggle('on',i==j));scrollTo(0,0)}
+$('#nav').innerHTML=['Головна','Команда','Симулятор','Матеріали','Конструкції','Аналітика','Формули','Помічник','Висновок','Конструктор'].map((n,i)=>`<button onclick="go(${i})">${n}</button>`).join('');
+$('#src').innerHTML=Object.entries(SRC).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');$('#add').innerHTML=M.map((m,j)=>`<option value="${j}">${ICON[j]} ${m[0]}</option>`).join('');
+$('#mats').innerHTML=M.map(m=>`<div class="c"><h3 style="font-size:24px">${ICON[M.indexOf(m)]} ${m[0]}</h3><p>${m[5]}.</p><p>Переваги: ${m[6]}.<br>Недоліки: ${m[7]}.<br>≈ ${m[3]} грн за 1 см шару</p></div>`).join('');
+$('#coef').innerHTML=table(['Матеріал','k','r','грн/см','еко'],M.map(m=>[m[0],...m.slice(1,5)]));
+$('#charts').innerHTML=CH.map((c,i)=>`<div class="c"><canvas id="ch${i}"></canvas><button onclick="download($('#ch${i}').toDataURL(),'chart${i+1}.png')">Зберегти PNG</button></div>`).join('');
+$('#form').innerHTML='<label>Напрям дослідження<input data-k="dir"></label>'+F.map(([k,l])=>`<label>${l}${k=='chosen'?`<select data-k="chosen"><option value="">— оберіть —</option>${N.map(n=>`<option>${n}</option>`).join('')}</select>`:`<textarea rows="3" data-k="${k}"></textarea>`}</label>`).join('');
+function fill(){document.querySelectorAll('[data-k]').forEach(e=>{if(e.type=='checkbox')e.checked=!!S[e.dataset.k];else e.value=S[e.dataset.k]??''})}
+document.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const t=e.target;S[k]=t.type=='checkbox'?t.checked:(k=='c0'||k=='sel')?+t.value:t.value;store();if(k=='solo')teamUI();if(k=='c0'||k=='sel'||k=='src'){reset();render()}});
+teamUI();fill();render();go(0);requestAnimationFrame(draw);</script></body></html>
